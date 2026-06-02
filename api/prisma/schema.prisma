@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  role         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient       Patient?
+  doctor        Doctor?
+  auditLogs     AuditLog[]
+  notifications Notification[]
+}
+
+model Patient {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @unique
+  user       User     @relation(fields: [userId], references: [id])
+  name       String
+  dob        DateTime
+  phone      String
+  email      String
+  bloodGroup String?
+  allergies  String?
+  address    String?
+  createdAt  DateTime @default(now())
+
+  appointments  Appointment[]
+  encounters    Encounter[]
+  prescriptions Prescription[]
+  invoices      Invoice[]
+}
+
+model Doctor {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @unique
+  user       User     @relation(fields: [userId], references: [id])
+  name       String
+  department String
+  specialty  String
+  phone      String?
+  available  Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  availabilities Availability[]
+  appointments   Appointment[]
+  encounters     Encounter[]
+  prescriptions  Prescription[]
+}
+
+model Availability {
+  id          Int    @id @default(autoincrement())
+  doctorId    Int
+  doctor      Doctor @relation(fields: [doctorId], references: [id])
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  slotMinutes Int    @default(30)
+}
+
+model Appointment {
+  id            Int      @id @default(autoincrement())
+  patientId     Int
+  doctorId      Int
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  doctor        Doctor   @relation(fields: [doctorId], references: [id])
+  startDateTime DateTime
+  endDateTime   DateTime
+  status        String
+  reason        String?
+  notes         String?
+  createdAt     DateTime @default(now())
+}
+
+model Encounter {
+  id            Int       @id @default(autoincrement())
+  patientId     Int
+  doctorId      Int
+  appointmentId Int?
+  patient       Patient   @relation(fields: [patientId], references: [id])
+  doctor        Doctor    @relation(fields: [doctorId], references: [id])
+  date          DateTime
+  diagnosis     String?
+  vitalsJson    String?
+  notes         String
+  followUpDate  DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model Prescription {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  doctorId  Int
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+  itemsJson String
+  notes     String?
+  status    String
+  createdAt DateTime @default(now())
+}
+
+model Inventory {
+  id           Int      @id @default(autoincrement())
+  drugName     String
+  strength     String
+  form         String
+  lot          String
+  expiry       DateTime
+  qtyOnHand    Int
+  reorderLevel Int
+  unitPrice    Float    @default(0)
+  updatedAt    DateTime @updatedAt
+}
+
+model Invoice {
+  id        Int       @id @default(autoincrement())
+  patientId Int
+  patient   Patient   @relation(fields: [patientId], references: [id])
+  itemsJson String
+  subtotal  Float
+  tax       Float
+  total     Float
+  status    String
+  dueDate   DateTime?
+  paidAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  actorUserId Int?
+  actorUser   User?    @relation(fields: [actorUserId], references: [id])
+  action      String
+  entity      String?
+  entityId    Int?
+  metaJson    String?
+  createdAt   DateTime @default(now())
+}
